@@ -93,8 +93,9 @@ export function computeSignificance(
 
   const z = (p2 - p1) / standardError;
   const roundedZ = Math.round(z * 100) / 100;
-  const confidence = Math.max(0, Math.round((2 * normalCdf(Math.abs(z)) - 1) * 1000) / 10);
-  const isSignificant = Math.abs(roundedZ) >= SIGNIFICANCE_Z_THRESHOLD;
+  const isSignificant = Math.abs(z) >= SIGNIFICANCE_Z_THRESHOLD;
+  const roundedConfidence = Math.max(0, Math.round((2 * normalCdf(Math.abs(z)) - 1) * 1000) / 10);
+  const confidence = isSignificant ? roundedConfidence : Math.min(roundedConfidence, 94.9);
 
   return {
     zScore: roundedZ,

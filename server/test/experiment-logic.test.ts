@@ -92,6 +92,13 @@ describe('computeSignificance', () => {
     expect(result.confidencePercentage as number).toBeGreaterThanOrEqual(95);
   });
 
+  it('does not classify a z-score rounded to 1.96 as significant before the threshold', () => {
+    const result = computeSignificance({ visitors: 29, conversions: 6 }, { visitors: 29, conversions: 13 });
+    expect(result.zScore).toBe(1.96);
+    expect(result.isSignificant).toBe(false);
+    expect(result.confidencePercentage).toBeLessThan(95);
+  });
+
   it('keeps confidence and isSignificant consistent: significant only once confidence reaches 95%', () => {
     const cases: [number, number, number, number][] = [
       [100, 10, 100, 12],
