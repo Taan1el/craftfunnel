@@ -253,6 +253,10 @@ function cdf(z: number): number {
 }
 // Four decimals, with a floor so tiny values never print as 0.0000.
 export const formatP = (p: number): string => p < 0.0001 ? 'p < 0.0001' : `p = ${p.toFixed(4)}`;
+export const formatIntervalPoint = (proportion: number): string => {
+  const points = proportion * 100;
+  return points !== 0 && Math.abs(points) < 0.005 ? Number(points.toPrecision(2)).toString() : points.toFixed(2);
+};
 export function experiment(values: number[]) {
   const [na, xa, nb, xb] = values;
   if (values.length !== 4 || values.some(value => !Number.isSafeInteger(value) || value < 0 || value > 1e9) || na < 1 || nb < 1 || xa > na || xb > nb) fail('Visitors must be positive whole numbers up to 1 billion; conversions must be between zero and visitors.');

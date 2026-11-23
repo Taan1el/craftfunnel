@@ -2,7 +2,16 @@ import { describe, expect, it } from 'vitest';
 import ordersFixture from '../../../fixtures/orders.csv?raw';
 import paymentsFixture from '../../../fixtures/payments.csv?raw';
 import semicolonPaymentsFixture from '../../../fixtures/payments-semicolon.csv?raw';
-import { decimal, describeImport, detectDelimiter, discrepancyCsv, emptyWorkspace, experiment, formatP, funnel, hasDayResolution, importEvents, importMoney, parseBackup, parseCsv, parseEvents, parseMoney, parseTime, reconcile, sampleSize, validateSteps } from './analysis';
+import { decimal, describeImport, detectDelimiter, discrepancyCsv, emptyWorkspace, experiment, formatIntervalPoint, formatP, funnel, hasDayResolution, importEvents, importMoney, parseBackup, parseCsv, parseEvents, parseMoney, parseTime, reconcile, sampleSize, validateSteps } from './analysis';
+
+describe('interval display', () => {
+  it('keeps narrow nonzero bounds visible without changing ordinary precision', () => {
+    expect(formatIntervalPoint(0.000001)).toBe('0.0001');
+    expect(formatIntervalPoint(-0.000000001)).toBe('-1e-7');
+    expect(formatIntervalPoint(0)).toBe('0.00');
+    expect(formatIntervalPoint(0.12345)).toBe('12.35');
+  });
+});
 
 describe('CSV files', () => {
   it('handles BOM, commas, quotes, CRLF, and quoted newlines', () => {
