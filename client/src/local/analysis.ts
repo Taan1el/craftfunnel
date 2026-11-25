@@ -255,7 +255,11 @@ function cdf(z: number): number {
 export const formatP = (p: number): string => p < 0.0001 ? 'p < 0.0001' : `p = ${p.toFixed(4)}`;
 export const formatIntervalPoint = (proportion: number): string => {
   const points = proportion * 100;
-  return points !== 0 && Math.abs(points) < 0.005 ? Number(points.toPrecision(2)).toString() : points.toFixed(2);
+  if (points !== 0 && Math.abs(points) < 0.005) {
+    const decimals = Math.max(2, 1 - Math.floor(Math.log10(Math.abs(points))));
+    return points.toFixed(decimals).replace(/0+$/, '').replace(/\.$/, '');
+  }
+  return points.toFixed(2);
 };
 export function experiment(values: number[]) {
   const [na, xa, nb, xb] = values;

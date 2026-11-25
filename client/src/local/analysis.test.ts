@@ -7,7 +7,7 @@ import { decimal, describeImport, detectDelimiter, discrepancyCsv, emptyWorkspac
 describe('interval display', () => {
   it('keeps narrow nonzero bounds visible without changing ordinary precision', () => {
     expect(formatIntervalPoint(0.000001)).toBe('0.0001');
-    expect(formatIntervalPoint(-0.000000001)).toBe('-1e-7');
+    expect(formatIntervalPoint(-0.000000001)).toBe('-0.0000001');
     expect(formatIntervalPoint(0)).toBe('0.00');
     expect(formatIntervalPoint(0.12345)).toBe('12.35');
   });
