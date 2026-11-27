@@ -106,6 +106,12 @@ describe('local analysis screens', () => {
     render(<LocalAnalysis />); expect(await screen.findByText(/p < 0\.0001/)).toBeInTheDocument(); expect(screen.queryByText(/p = 0\.0000/)).not.toBeInTheDocument();
     fireEvent.click(screen.getByRole('button', { name: 'Billing' })); expect(screen.getByLabelText('Match IDs ignoring upper and lower case')).toBeChecked();
   });
+  it('keeps a tiny nonzero experiment difference visible', async () => {
+    store.loadWorkspaceSnapshot.mockResolvedValue({ data: { ...emptyWorkspace(), experiment: [100000, 10000, 100000, 10001] }, revision: 0 });
+    render(<LocalAnalysis />);
+    expect(await screen.findByText(/Difference 0\.001 percentage points/)).toBeInTheDocument();
+    expect(screen.queryByText(/Difference 0\.00 percentage points/)).not.toBeInTheDocument();
+  });
   it('lists one-sided IDs that net to zero apart from discrepancies', async () => {
     const payments = [{ id: 'ch_1', amount: '20', currency: 'USD', row: 2 }, { id: 'ch_1', amount: '-20', currency: 'USD', row: 3 }, { id: 'ch_2', amount: '5', currency: 'USD', row: 4 }];
     store.loadWorkspaceSnapshot.mockResolvedValue({ data: { ...emptyWorkspace(), payments }, revision: 0 });
