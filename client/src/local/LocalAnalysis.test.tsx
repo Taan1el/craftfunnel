@@ -112,6 +112,11 @@ describe('local analysis screens', () => {
     expect(await screen.findByText(/Difference 0\.001 percentage points/)).toBeInTheDocument();
     expect(screen.queryByText(/Difference 0\.00 percentage points/)).not.toBeInTheDocument();
   });
+  it('keeps a tiny nonzero conversion rate visible', async () => {
+    store.loadWorkspaceSnapshot.mockResolvedValue({ data: { ...emptyWorkspace(), experiment: [100000, 1, 100000, 2] }, revision: 0 });
+    render(<LocalAnalysis />);
+    expect(await screen.findByText(/A 0\.001% · B 0\.002%/)).toBeInTheDocument();
+  });
   it('lists one-sided IDs that net to zero apart from discrepancies', async () => {
     const payments = [{ id: 'ch_1', amount: '20', currency: 'USD', row: 2 }, { id: 'ch_1', amount: '-20', currency: 'USD', row: 3 }, { id: 'ch_2', amount: '5', currency: 'USD', row: 4 }];
     store.loadWorkspaceSnapshot.mockResolvedValue({ data: { ...emptyWorkspace(), payments }, revision: 0 });

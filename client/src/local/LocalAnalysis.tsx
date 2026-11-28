@@ -5,7 +5,14 @@ import { downloadFile } from './files';
 import { importFile } from './importFile';
 import { loadWorkspaceSnapshot, saveWorkspace } from './workspace';
 
-const percent = (value: number) => `${(100 * value).toFixed(1)}%`;
+const percent = (value: number) => {
+  const points = value * 100;
+  if (points !== 0 && Math.abs(points) < 0.05) {
+    const decimals = Math.max(1, 1 - Math.floor(Math.log10(Math.abs(points))));
+    return `${points.toFixed(decimals).replace(/0+$/, '').replace(/\.$/, '')}%`;
+  }
+  return `${points.toFixed(1)}%`;
+};
 const count = (value: number, noun: string) => `${value.toLocaleString()} ${noun}${value === 1 ? '' : 's'}`;
 function Table({ label, children }: { label: string; children: React.ReactNode }) { return <div className="local-table" role="region" tabIndex={0} aria-label={label}><table>{children}</table></div>; }
 
