@@ -6,6 +6,9 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ## [Unreleased]
 
+### Added
+- The local experiment result says in words whether the observed difference meets the 5% significance threshold, next to the z-score, p-value and interval, and notes that the test does not establish the size of a future effect.
+
 ### Fixed
 - Payment and order imports read amounts written with a decimal comma (12,50) in semicolon- and tab-delimited files, which were rejected before. The amount column decides the separator: rows written the other way or with digit grouping such as 1.250,00 are skipped and listed, and the import report says the file was read with a decimal comma. Amounts are stored as 12.5, so backups and discrepancy exports do not change. A quoted 12,50 in a comma-delimited file is skipped with a message that names the cause.
 - Experiment significance is decided on the unrounded z-score, so a result whose z-score only rounds up to 1.96 is no longer marked significant, and its confidence is shown below 95%.
