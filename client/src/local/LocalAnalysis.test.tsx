@@ -112,6 +112,15 @@ describe('local analysis screens', () => {
     expect(await screen.findByText(/Difference 0\.001 percentage points/)).toBeInTheDocument();
     expect(screen.queryByText(/Difference 0\.00 percentage points/)).not.toBeInTheDocument();
   });
+  it('explains both sides of the significance threshold', async () => {
+    store.loadWorkspaceSnapshot.mockResolvedValueOnce({ data: { ...emptyWorkspace(), experiment: [1000, 100, 1000, 150] }, revision: 0 });
+    const view = render(<LocalAnalysis />);
+    expect(await screen.findByText(/The observed difference meets the 5% significance threshold/)).toBeInTheDocument();
+    view.unmount();
+    store.loadWorkspaceSnapshot.mockResolvedValueOnce({ data: { ...emptyWorkspace(), experiment: [1000, 100, 1000, 101] }, revision: 0 });
+    render(<LocalAnalysis />);
+    expect(await screen.findByText(/The observed difference does not meet the 5% significance threshold/)).toBeInTheDocument();
+  });
   it('keeps a tiny nonzero conversion rate visible', async () => {
     store.loadWorkspaceSnapshot.mockResolvedValue({ data: { ...emptyWorkspace(), experiment: [100000, 1, 100000, 2] }, revision: 0 });
     render(<LocalAnalysis />);
