@@ -135,7 +135,7 @@ export const ExperimentCards: React.FC<ExperimentCardsProps> = ({ experiments, o
                   ) : (
                     <span className="significance-status is-pending">
                       <span className="status-dot warn" aria-hidden="true" />
-                      Gathering traffic
+                      {exp.z_score == null ? 'Gathering traffic' : 'No clear difference'}
                     </span>
                   )}
                 </div>

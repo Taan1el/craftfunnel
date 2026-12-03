@@ -137,6 +137,14 @@ describe('CraftFunnel Frontend Dashboard', () => {
     });
   });
 
+  it('distinguishes an inconclusive result from insufficient traffic', async () => {
+    vi.mocked(api.getExperiments).mockResolvedValue([{ ...mockExperiments[0], z_score: 0.4, confidence_percentage: 31, is_significant: false }]);
+    render(<App />);
+
+    expect(await screen.findByText('No clear difference')).toBeInTheDocument();
+    expect(screen.queryByText('Gathering traffic')).not.toBeInTheDocument();
+  });
+
   it('switches to the billing tab and renders the webhook form and ledger', async () => {
     render(<App />);
 
