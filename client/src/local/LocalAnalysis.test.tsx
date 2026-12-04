@@ -125,6 +125,8 @@ describe('local analysis screens', () => {
     store.loadWorkspaceSnapshot.mockResolvedValue({ data: { ...emptyWorkspace(), experiment: [100000, 1, 100000, 2] }, revision: 0 });
     render(<LocalAnalysis />);
     expect(await screen.findByText(/A 0\.001% · B 0\.002%/)).toBeInTheDocument();
+    expect(screen.getByText('Current counts: A 1 conversion and 99,999 nonconversions; B 2 conversions and 99,998 nonconversions.')).toBeInTheDocument();
+    expect(screen.queryByText(/z =/)).not.toBeInTheDocument();
   });
   it('lists one-sided IDs that net to zero apart from discrepancies', async () => {
     const payments = [{ id: 'ch_1', amount: '20', currency: 'USD', row: 2 }, { id: 'ch_1', amount: '-20', currency: 'USD', row: 3 }, { id: 'ch_2', amount: '5', currency: 'USD', row: 4 }];
