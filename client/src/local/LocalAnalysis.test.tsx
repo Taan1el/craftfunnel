@@ -126,7 +126,13 @@ describe('local analysis screens', () => {
     render(<LocalAnalysis />);
     expect(await screen.findByText(/A 0\.001% · B 0\.002%/)).toBeInTheDocument();
     expect(screen.getByText('Current counts: A 1 conversion and 99,999 nonconversions; B 2 conversions and 99,998 nonconversions.')).toBeInTheDocument();
+    expect(screen.getByText('Still needed among new visitors: A 9 conversions and 0 nonconversions; B 8 conversions and 0 nonconversions.')).toBeInTheDocument();
     expect(screen.queryByText(/z =/)).not.toBeInTheDocument();
+  });
+  it('shows remaining nonconversions for nearly all-converting variants', async () => {
+    store.loadWorkspaceSnapshot.mockResolvedValue({ data: { ...emptyWorkspace(), experiment: [20, 19, 20, 18] }, revision: 0 });
+    render(<LocalAnalysis />);
+    expect(await screen.findByText('Still needed among new visitors: A 0 conversions and 9 nonconversions; B 0 conversions and 8 nonconversions.')).toBeInTheDocument();
   });
   it('lists one-sided IDs that net to zero apart from discrepancies', async () => {
     const payments = [{ id: 'ch_1', amount: '20', currency: 'USD', row: 2 }, { id: 'ch_1', amount: '-20', currency: 'USD', row: 3 }, { id: 'ch_2', amount: '5', currency: 'USD', row: 4 }];
