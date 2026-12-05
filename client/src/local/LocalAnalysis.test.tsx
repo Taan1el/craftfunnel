@@ -127,6 +127,7 @@ describe('local analysis screens', () => {
     expect(await screen.findByText(/A 0\.001% · B 0\.002%/)).toBeInTheDocument();
     expect(screen.getByText('Current counts: A 1 conversion and 99,999 nonconversions; B 2 conversions and 99,998 nonconversions.')).toBeInTheDocument();
     expect(screen.getByText('Still needed among new visitors: A 9 conversions and 0 nonconversions; B 8 conversions and 0 nonconversions.')).toBeInTheDocument();
+    expect(screen.getByText('These counts are a minimum check for this calculation, not a stopping target. Current rates alone cannot identify a winner.')).toBeInTheDocument();
     expect(screen.queryByText(/z =/)).not.toBeInTheDocument();
   });
   it('shows remaining nonconversions for nearly all-converting variants', async () => {
