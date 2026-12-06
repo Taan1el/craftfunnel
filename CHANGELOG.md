@@ -9,6 +9,7 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 ### Added
 - The local experiment result says in words whether the observed difference meets the 5% significance threshold, next to the z-score, p-value and interval, and notes that the test does not establish the size of a future effect.
 - When the local experiment has too few conversions or nonconversions for the normal approximation, the warning lists each variant's current conversion and nonconversion counts, so it is clear which side is short.
+- The same warning says how many more conversions and nonconversions each variant still needs among new visitors before the calculation runs, and notes that these counts are a minimum for the calculation, not a point at which to stop the experiment.
 
 ### Fixed
 - An experiment with enough visitors on both variants whose difference does not reach significance is labelled "No clear difference" instead of "Gathering traffic". "Gathering traffic" now only appears while a variant is still below the minimum sample size.
