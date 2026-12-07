@@ -1,5 +1,6 @@
 export const MAX_FILE = 32 * 1024 * 1024;
 export const MAX_ROWS = 100_000;
+export const MIN_EXPERIMENT_OUTCOMES = 10;
 export interface EventRow { user: string; event: string; time: number }
 export interface MoneyRow { id: string; amount: string; currency: string; row: number; date?: string }
 // Currency and date are optional columns; an empty name means the file has none.
@@ -267,7 +268,7 @@ export function experiment(values: number[]) {
   const a = xa / na; const b = xb / nb; const pooled = (xa + xb) / (na + nb); const se = Math.sqrt(pooled * (1 - pooled) * (1 / na + 1 / nb));
   const z = se ? (b - a) / se : 0;
   const margin = 1.95996398454 * Math.sqrt(a * (1 - a) / na + b * (1 - b) / nb);
-  const reliable = [xa, na - xa, xb, nb - xb].every(value => value >= 10);
+  const reliable = [xa, na - xa, xb, nb - xb].every(value => value >= MIN_EXPERIMENT_OUTCOMES);
   return { a, b, difference: b - a, z, p: Math.min(1, Math.max(0, 2 * (1 - cdf(Math.abs(z))))), low: Math.max(-1, b - a - margin), high: Math.min(1, b - a + margin), reliable };
 }
 export function sampleSize(baselinePercent: number, liftPoints: number): number {
