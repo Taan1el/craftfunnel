@@ -6,10 +6,13 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ## [Unreleased]
 
+## [1.2.0] - 2026-12-12
+
 ### Added
 - The local experiment result says in words whether the observed difference meets the 5% significance threshold, next to the z-score, p-value and interval, and notes that the test does not establish the size of a future effect.
 - When the local experiment has too few conversions or nonconversions for the normal approximation, the warning lists each variant's current conversion and nonconversion counts, so it is clear which side is short.
 - The same warning says how many more conversions and nonconversions each variant still needs among new visitors before the calculation runs, and notes that these counts are a minimum for the calculation, not a point at which to stop the experiment.
+- Export offers a zero-net IDs CSV with the same columns and formula protection as the discrepancy CSV.
 
 ### Fixed
 - An experiment with enough visitors on both variants whose difference does not reach significance is labelled "No clear difference" instead of "Gathering traffic". "Gathering traffic" now only appears while a variant is still below the minimum sample size.
@@ -18,10 +21,6 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 - Interval bounds that are not zero but smaller than 0.005 percentage points are shown as plain decimals with two significant digits (for example 0.0001) instead of 0.00. The difference between the two variants uses the same format, so a tiny nonzero lift no longer reads as 0.00.
 - Conversion rates below 0.05% that are not zero keep their leading significant digit (A 0.001% · B 0.002%) instead of both showing 0.0%.
 - Reconciliation no longer reports an ID that appears in one file only as a missing payment or order when its rows net to zero in every currency, such as a charge with its full refund or an order with its cancellation. These IDs are listed in their own table on the Billing view and are counted neither as discrepancies nor as matches. Repeated identical rows on them are still flagged as duplicates.
-
-### Added
-- Export offers a zero-net IDs CSV with the same columns and formula protection as the discrepancy CSV.
-- A semicolon payments fixture with decimal commas sits next to the comma-delimited one.
 
 ## [1.1.2] - 2026-11-14
 
