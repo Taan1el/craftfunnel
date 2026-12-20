@@ -43,7 +43,11 @@ describe('form error summaries', () => {
     expect(screen.getByLabelText('Event names, one per line')).toHaveAttribute('aria-invalid', 'true');
     expect((await axe(container)).violations).toEqual([]);
 
+    const section = screen.getByLabelText('Event names, one per line').closest('details')!;
+    expect(section.open).toBe(false);
     fireEvent.click(screen.getByRole('link', { name: /Use 2 to 10 distinct, nonempty step names/ }));
+    // The steps live in a collapsed section; following the link opens it so the field can take focus.
+    expect(section.open).toBe(true);
     expect(screen.getByLabelText('Event names, one per line')).toHaveFocus();
     expect(store.saveWorkspace).not.toHaveBeenCalled();
   });

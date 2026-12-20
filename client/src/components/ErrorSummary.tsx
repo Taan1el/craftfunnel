@@ -52,7 +52,14 @@ export function ErrorSummary({ errors, level = 2 }: ErrorSummaryProps) {
               onClick={(event) => {
                 // A hash link would change the address; move focus to the field directly instead.
                 const field = document.getElementById(error.field);
-                if (field) { event.preventDefault(); field.focus(); }
+                if (field) {
+                  event.preventDefault();
+                  // A field inside a collapsed <details> cannot take focus until that section is open.
+                  for (let parent = field.parentElement; parent; parent = parent.parentElement) {
+                    if (parent instanceof HTMLDetailsElement) parent.open = true;
+                  }
+                  field.focus();
+                }
               }}
             >
               {error.message}
