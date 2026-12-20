@@ -56,6 +56,17 @@ export const CustomerDrawer: React.FC<CustomerDrawerProps> = ({ customer, onClos
       .finally(() => setLoading(false));
   }, [customer]);
 
+  // Remember what had focus when the drawer opened (the customer row) and give it back on close, so focus never
+  // falls to the page body. This runs before the effect below moves focus into the drawer.
+  const opener = useRef<HTMLElement | null>(null);
+  useEffect(() => {
+    if (!customer) return;
+    opener.current = document.activeElement instanceof HTMLElement ? document.activeElement : null;
+    return () => {
+      if (opener.current?.isConnected) opener.current.focus();
+    };
+  }, [customer]);
+
   useEffect(() => {
     if (!customer) return;
     closeButtonRef.current?.focus();
