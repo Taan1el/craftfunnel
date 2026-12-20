@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react';
 import { App } from '../App';
 import { isDemoMode } from '../services';
 import { loadMode, saveMode, type WorkspaceMode } from './workspace';
+import { StorageBlockedError, StorageWriteError } from './storageErrors';
 import { LocalAnalysis } from './LocalAnalysis';
 import { applyUpdate, useUpdateReady } from './offline';
 import './local.css';
@@ -12,11 +13,11 @@ export function WorkspaceApp() {
   useEffect(() => {
     if (!isDemoMode) return;
     let active = true;
-    void loadMode().then(value => { if (active) setMode(value); }).catch(() => { if (active) setError('Browser storage is unavailable. Keep a file backup.'); }).finally(() => { if (active) setReady(true); });
+    void loadMode().then(value => { if (active) setMode(value); }).catch((caught: unknown) => { if (active) setError(caught instanceof StorageBlockedError ? caught.message : 'Browser storage is unavailable. Keep a file backup.'); }).finally(() => { if (active) setReady(true); });
     const offered = (event: Event) => { event.preventDefault(); setInstall(event as Event & { prompt(): Promise<void> }); };
     window.addEventListener('beforeinstallprompt', offered);
     return () => { active = false; window.removeEventListener('beforeinstallprompt', offered); };
   }, []);
   if (!isDemoMode) return <App />;
-  return <><div className="local-update" role="status">{updateReady && <div><p>A new version is ready.</p><button type="button" onClick={applyUpdate}>Reload</button></div>}</div><section className="local-source" aria-label="Browser data source"><div><label htmlFor="data-source">Data source</label><select id="data-source" value={mode} disabled={!ready} onChange={event => { const next = event.target.value as WorkspaceMode; void saveMode(next).then(() => { setMode(next); setError(''); }).catch(() => setError('Data source could not be saved.')); }}><option value="sample">Sample data</option><option value="workspace">Your workspace</option></select></div><p>Your data stays in this browser. No requests to other hosts.</p>{install && <button type="button" onClick={() => void install.prompt().then(() => setInstall(null))}>Install CraftFunnel</button>}{error && <p role="alert">{error}</p>}</section>{ready && (mode === 'workspace' ? <LocalAnalysis /> : <App />)}</>;
+  return <><div className="local-update" role="status">{updateReady && <div><p>A new version is ready.</p><button type="button" onClick={applyUpdate}>Reload</button></div>}</div><section className="local-source" aria-label="Browser data source"><div><label htmlFor="data-source">Data source</label><select id="data-source" value={mode} disabled={!ready} onChange={event => { const next = event.target.value as WorkspaceMode; void saveMode(next).then(() => { setMode(next); setError(''); }).catch((caught: unknown) => setError(caught instanceof StorageWriteError ? caught.message : 'Data source could not be saved.')); }}><option value="sample">Sample data</option><option value="workspace">Your workspace</option></select></div><p>Your data stays in this browser. No requests to other hosts.</p>{install && <button type="button" onClick={() => void install.prompt().then(() => setInstall(null))}>Install CraftFunnel</button>}{error && <p role="alert">{error}</p>}</section>{ready && (mode === 'workspace' ? <LocalAnalysis /> : <App />)}</>;
 }

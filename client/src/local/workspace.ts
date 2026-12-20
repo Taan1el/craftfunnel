@@ -1,3 +1,5 @@
+import { asWriteFailure, isDomException, StorageBlockedError, StorageWriteError } from './storageErrors';
+
 export type WorkspaceMode = 'sample' | 'workspace';
 
 const DATABASE_NAME = 'craftfunnel-local';
@@ -48,7 +50,7 @@ function openDatabase(): Promise<IDBDatabase> {
     request.onerror = () => reject(request.error ?? new Error('Browser storage could not open.'));
     request.onblocked = () => {
       blocked = true;
-      reject(new Error('Close other CraftFunnel tabs to update browser storage.'));
+      reject(new StorageBlockedError());
     };
     request.onsuccess = () => {
       const database = request.result;
@@ -101,15 +103,15 @@ async function writeRecords(records: Array<{ key: string; value?: unknown }>): P
     const store = transaction.objectStore(STORE_NAME);
     let request: IDBRequest | undefined;
     transaction.oncomplete = () => resolve();
-    transaction.onabort = () => reject(storageError(transaction, request, 'Browser storage write failed.'));
-    transaction.onerror = () => reject(storageError(transaction, request, 'Browser storage write failed.'));
+    transaction.onabort = () => reject(new StorageWriteError(storageError(transaction, request, 'Browser storage write failed.')));
+    transaction.onerror = () => reject(new StorageWriteError(storageError(transaction, request, 'Browser storage write failed.')));
     try {
       for (const { key, value } of records) {
         request = value === undefined ? store.delete(key) : store.put(value, key);
       }
     } catch (error: unknown) {
       transaction.abort();
-      reject(error);
+      reject(asWriteFailure(error));
     }
   });
 }
@@ -161,8 +163,8 @@ export function saveWorkspace<T>(data: T, options?: { mode?: WorkspaceMode; expe
         let failure: unknown;
         let revision = 0;
         transaction.oncomplete = () => resolve(revision);
-        transaction.onabort = () => reject(failure ?? storageError(transaction, read, 'Browser storage write failed.'));
-        transaction.onerror = () => reject(failure ?? storageError(transaction, read, 'Browser storage write failed.'));
+        transaction.onabort = () => reject(failure ?? new StorageWriteError(storageError(transaction, read, 'Browser storage write failed.')));
+        transaction.onerror = () => reject(failure ?? new StorageWriteError(storageError(transaction, read, 'Browser storage write failed.')));
         read.onsuccess = () => {
           try {
             const current = read.result as WorkspaceRecord<unknown> | undefined;
@@ -174,12 +176,13 @@ export function saveWorkspace<T>(data: T, options?: { mode?: WorkspaceMode; expe
             store.put({ ...record, revision }, WORKSPACE_KEY);
             if (mode) store.put(mode, MODE_KEY);
           } catch (error: unknown) {
-            failure = error;
+            // A browser failure (quota, data clone) is a storage problem; our own checks keep their messages.
+            failure = isDomException(error) ? new StorageWriteError(error) : error;
             transaction.abort();
           }
         };
       });
-    });
+    }).catch((error: unknown) => { throw asWriteFailure(error); });
   } catch (error: unknown) {
     return Promise.reject(error);
   }
@@ -198,6 +201,6 @@ export function loadMode(): Promise<WorkspaceMode> {
 }
 
 export function saveMode(mode: WorkspaceMode): Promise<void> {
-  return serialize(() => writeRecords([{ key: MODE_KEY, value: mode }]));
+  return serialize(() => writeRecords([{ key: MODE_KEY, value: mode }])).catch((error: unknown) => { throw asWriteFailure(error); });
 }
 
