@@ -1,7 +1,18 @@
 import { DatabaseSync } from 'node:sqlite';
 
-export function initializeSchema(db: DatabaseSync): void {
-  db.exec(`
+interface Migration {
+  version: number;
+  up: (db: DatabaseSync) => void;
+}
+
+// Each entry runs once, in order, inside one transaction, and then user_version moves to its number.
+// Never edit an entry that has shipped; add a new one. Version 1 is the schema that shipped before versioning
+// existed, so a database created by an older release (user_version 0) is brought up to date by running from here.
+export const MIGRATIONS: Migration[] = [
+  {
+    version: 1,
+    up: (db) => {
+      db.exec(`
     CREATE TABLE IF NOT EXISTS customers (
       id TEXT PRIMARY KEY,
       email TEXT UNIQUE NOT NULL,
@@ -81,4 +92,46 @@ export function initializeSchema(db: DatabaseSync): void {
       processed_at TEXT NOT NULL
     );
   `);
+    },
+  },
+  {
+    version: 2,
+    up: (db) => {
+      db.exec(`
+        CREATE INDEX IF NOT EXISTS idx_payment_ledger_created ON payment_ledger(created_at);
+        CREATE INDEX IF NOT EXISTS idx_payment_ledger_event ON payment_ledger(stripe_event_id);
+      `);
+    },
+  },
+];
+
+export const LATEST_SCHEMA_VERSION = MIGRATIONS[MIGRATIONS.length - 1].version;
+
+export function getSchemaVersion(db: DatabaseSync): number {
+  const row = db.prepare('PRAGMA user_version;').get() as { user_version: number };
+  return Number(row.user_version);
+}
+
+export function initializeSchema(db: DatabaseSync): void {
+  if (getSchemaVersion(db) > LATEST_SCHEMA_VERSION) {
+    throw new Error(
+      `The database schema is version ${getSchemaVersion(db)}, newer than this server understands (${LATEST_SCHEMA_VERSION}). Upgrade the server instead of opening it with an older release.`
+    );
+  }
+
+  for (const migration of MIGRATIONS) {
+    // Take the write lock first, then check the version, so two processes starting together apply each step once.
+    db.exec('BEGIN IMMEDIATE;');
+    try {
+      if (getSchemaVersion(db) < migration.version) {
+        migration.up(db);
+        // PRAGMA cannot take a bound parameter; the number comes from the MIGRATIONS list above, never from input.
+        db.exec(`PRAGMA user_version = ${migration.version};`);
+      }
+      db.exec('COMMIT;');
+    } catch (error) {
+      db.exec('ROLLBACK;');
+      throw error;
+    }
+  }
 }
