@@ -1,21 +1,24 @@
 import { createApp } from './app.js';
+import { loadConfig } from './lib/config.js';
+import { createLogger } from './lib/logger.js';
+import { createShutdown } from './lib/shutdown.js';
 
-const PORT = process.env.PORT || 4000;
-const DB_PATH = process.env.DB_PATH || './data/craftfunnel.db';
+const config = loadConfig();
+const logger = createLogger(config.logLevel);
 
-const { app } = createApp(DB_PATH, true);
+const { app, db, lifecycle } = createApp(config.dbPath, true, { config, logger });
 
-const server = app.listen(PORT, () => {
-  console.log(`[CraftFunnel API] Server listening on http://localhost:${PORT}`);
+const server = app.listen(config.port, () => {
+  logger.info({ port: config.port, node: process.version }, 'server listening');
 });
 
-function gracefulShutdown(signal: string) {
-  console.log(`\nReceived ${signal}, shutting down gracefully...`);
-  server.close(() => {
-    console.log('HTTP server closed.');
-    process.exit(0);
-  });
-}
+const shutdown = createShutdown({
+  server,
+  markNotReady: () => lifecycle.beginShutdown(),
+  closeDatabase: () => db.close(),
+  logger,
+  exit: (code) => process.exit(code),
+});
 
-process.on('SIGINT', () => gracefulShutdown('SIGINT'));
-process.on('SIGTERM', () => gracefulShutdown('SIGTERM'));
+process.on('SIGINT', () => shutdown('SIGINT'));
+process.on('SIGTERM', () => shutdown('SIGTERM'));

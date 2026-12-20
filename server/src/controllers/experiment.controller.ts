@@ -1,8 +1,16 @@
 import { Request, Response, NextFunction } from 'express';
 import { ExperimentService } from '../services/experiment.service.js';
+import { expectObject, rejectUnknownKeys, requireString } from '../lib/validate.js';
 
-function isNonEmptyString(value: unknown): value is string {
-  return typeof value === 'string' && value.trim().length > 0;
+const REQUIRED = 'experiment_key and user_id are required';
+
+function parseAssignment(body: unknown): { experimentKey: string; userId: string } {
+  const fields = expectObject(body);
+  rejectUnknownKeys(fields, ['experiment_key', 'user_id']);
+  return {
+    experimentKey: requireString(fields, 'experiment_key', { max: 100, required: REQUIRED }),
+    userId: requireString(fields, 'user_id', { max: 200, required: REQUIRED }),
+  };
 }
 
 export class ExperimentController {
@@ -19,13 +27,8 @@ export class ExperimentController {
 
   evaluate = (req: Request, res: Response, next: NextFunction) => {
     try {
-      const { experiment_key, user_id } = req.body;
-      if (!isNonEmptyString(experiment_key) || !isNonEmptyString(user_id)) {
-        res.status(400).json({ success: false, error: 'experiment_key and user_id are required' });
-        return;
-      }
-
-      const result = this.expService.evaluate(experiment_key, user_id);
+      const { experimentKey, userId } = parseAssignment(req.body);
+      const result = this.expService.evaluate(experimentKey, userId);
       res.json({ success: true, data: result });
     } catch (err) {
       next(err);
@@ -34,13 +37,8 @@ export class ExperimentController {
 
   convert = (req: Request, res: Response, next: NextFunction) => {
     try {
-      const { experiment_key, user_id } = req.body;
-      if (!isNonEmptyString(experiment_key) || !isNonEmptyString(user_id)) {
-        res.status(400).json({ success: false, error: 'experiment_key and user_id are required' });
-        return;
-      }
-
-      const converted = this.expService.trackConversion(experiment_key, user_id);
+      const { experimentKey, userId } = parseAssignment(req.body);
+      const converted = this.expService.trackConversion(experimentKey, userId);
       res.json({ success: true, data: { converted } });
     } catch (err) {
       next(err);

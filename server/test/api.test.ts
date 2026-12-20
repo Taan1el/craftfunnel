@@ -1,12 +1,13 @@
 import { describe, it, expect, beforeEach } from 'vitest';
 import request from 'supertest';
 import { createApp, AppContext } from '../src/app.js';
+import { postSignedWebhook, testConfig } from './helpers.js';
 
 describe('CraftFunnel API & Growth Engine Tests', () => {
   let ctx: AppContext;
 
   beforeEach(() => {
-    ctx = createApp(':memory:', true);
+    ctx = createApp(':memory:', true, { config: testConfig() });
   });
 
   describe('System Health & Growth Telemetry', () => {
@@ -135,7 +136,7 @@ describe('CraftFunnel API & Growth Engine Tests', () => {
       };
 
       // 1. Process Webhook
-      const res = await request(ctx.app).post('/api/payments/webhook').send(webhookPayload);
+      const res = await postSignedWebhook(ctx.app, webhookPayload);
       expect(res.status).toBe(200);
       expect(res.body.reconciled).toBe(true);
       expect(res.body.ledger).toBeDefined();
@@ -148,7 +149,7 @@ describe('CraftFunnel API & Growth Engine Tests', () => {
       expect(updatedCustomerRes.body.data.mrr_cents).toBe(initialMrr + 9900);
 
       // 3. Idempotency Test: Sending exact same webhook event must be recognized as duplicate
-      const dupRes = await request(ctx.app).post('/api/payments/webhook').send(webhookPayload);
+      const dupRes = await postSignedWebhook(ctx.app, webhookPayload);
       expect(dupRes.status).toBe(200);
       expect(dupRes.body.duplicate).toBe(true);
       expect(dupRes.body.reconciled).toBe(false);
@@ -162,7 +163,7 @@ describe('CraftFunnel API & Growth Engine Tests', () => {
       const customersRes = await request(ctx.app).get('/api/customers');
       const activeCustomer = customersRes.body.data.find((c: any) => c.status === 'active');
 
-      const res = await request(ctx.app).post('/api/payments/webhook').send({
+      const res = await postSignedWebhook(ctx.app, {
         id: 'evt_test_refund_881',
         type: 'charge.refunded',
         data: {
@@ -208,9 +209,7 @@ describe('CraftFunnel API & Growth Engine Tests', () => {
     });
 
     it('does not attribute an unresolvable webhook event to an arbitrary customer', async () => {
-      const res = await request(ctx.app)
-        .post('/api/payments/webhook')
-        .send({
+      const res = await postSignedWebhook(ctx.app, {
           id: 'evt_unknown_customer_1',
           type: 'payment_intent.succeeded',
           data: { object: { customer: 'cust_does_not_exist', amount: 9900 } },
@@ -229,9 +228,7 @@ describe('CraftFunnel API & Growth Engine Tests', () => {
       const customersRes = await request(ctx.app).get('/api/customers');
       const customer = customersRes.body.data[0];
 
-      const res = await request(ctx.app)
-        .post('/api/payments/webhook')
-        .send({
+      const res = await postSignedWebhook(ctx.app, {
           id: 'evt_zero_amount_1',
           type: 'payment_intent.succeeded',
           data: { object: { customer: customer.id, amount: 0 } },
@@ -306,13 +303,13 @@ describe('CraftFunnel API & Growth Engine Tests', () => {
     it('returns a plain 404 JSON body for an unknown API route instead of the SPA fallback', async () => {
       const res = await request(ctx.app).get('/api/totally-made-up-route');
       expect(res.status).toBe(404);
-      expect(res.body).toEqual({ success: false, error: 'Not found' });
+      expect(res.body).toMatchObject({ success: false, error: 'Not found', status: 404 });
     });
   });
 
   describe('Empty-state funnel analytics', () => {
     it('reports zeroed-out metrics instead of crashing when there is no data at all', async () => {
-      const emptyCtx = createApp(':memory:', false);
+      const emptyCtx = createApp(':memory:', false, { config: testConfig() });
       const res = await request(emptyCtx.app).get('/api/funnel/metrics');
 
       expect(res.status).toBe(200);
@@ -325,7 +322,7 @@ describe('CraftFunnel API & Growth Engine Tests', () => {
     });
 
     it('reports zeroed-out growth metrics with no customers or funnel events', async () => {
-      const emptyCtx = createApp(':memory:', false);
+      const emptyCtx = createApp(':memory:', false, { config: testConfig() });
       const res = await request(emptyCtx.app).get('/api/payments/metrics');
 
       expect(res.status).toBe(200);

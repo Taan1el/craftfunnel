@@ -1,5 +1,7 @@
 import { Request, Response, NextFunction } from 'express';
 import { CustomerService } from '../services/customer.service.js';
+import { sendProblem } from '../lib/problem.js';
+import { idParam } from '../lib/validate.js';
 
 export class CustomerController {
   constructor(private customerService: CustomerService) {}
@@ -15,10 +17,9 @@ export class CustomerController {
 
   getById = (req: Request, res: Response, next: NextFunction) => {
     try {
-      const { id } = req.params;
-      const customer = this.customerService.getCustomer(id);
+      const customer = this.customerService.getCustomer(idParam(req, 'id'));
       if (!customer) {
-        res.status(404).json({ success: false, error: 'Customer not found' });
+        sendProblem(req, res, 404, 'Customer not found');
         return;
       }
       res.json({ success: true, data: customer });
@@ -29,10 +30,9 @@ export class CustomerController {
 
   getTimeline = (req: Request, res: Response, next: NextFunction) => {
     try {
-      const { id } = req.params;
-      const timeline = this.customerService.getTimeline(id);
+      const timeline = this.customerService.getTimeline(idParam(req, 'id'));
       if (!timeline) {
-        res.status(404).json({ success: false, error: 'Customer not found' });
+        sendProblem(req, res, 404, 'Customer not found');
         return;
       }
       res.json({ success: true, data: timeline });

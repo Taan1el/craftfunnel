@@ -6,6 +6,22 @@ import { roundTo1dp, ratioToPercentage } from '../../../shared/format.js';
 export class PaymentRepository {
   constructor(private db: DatabaseSync) {}
 
+  /**
+   * Runs fn inside one write transaction. BEGIN IMMEDIATE takes the write lock before anything is read, so two
+   * deliveries of the same event, even from two processes, cannot both pass the processed check.
+   */
+  transaction<T>(fn: () => T): T {
+    this.db.exec('BEGIN IMMEDIATE;');
+    try {
+      const result = fn();
+      this.db.exec('COMMIT;');
+      return result;
+    } catch (error) {
+      this.db.exec('ROLLBACK;');
+      throw error;
+    }
+  }
+
   isWebhookProcessed(stripeEventId: string): boolean {
     const stmt = this.db.prepare('SELECT id FROM processed_webhooks WHERE id = ?;');
     const row = stmt.get(stripeEventId);

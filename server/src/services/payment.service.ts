@@ -18,6 +18,11 @@ export interface StripeEventPayload {
   };
 }
 
+export interface WebhookOutcome {
+  status: 'reconciled' | 'duplicate' | 'unhandled';
+  ledgerEntry?: PaymentLedgerEntry;
+}
+
 export class PaymentService {
   constructor(
     private paymentRepo: PaymentRepository,
@@ -25,10 +30,13 @@ export class PaymentService {
     private funnelRepo: FunnelRepository
   ) {}
 
-  processStripeWebhook(event: StripeEventPayload): {
-    status: 'reconciled' | 'duplicate' | 'unhandled';
-    ledgerEntry?: PaymentLedgerEntry;
-  } {
+  // The ledger entry, the customer update, the funnel event and the processed marker commit together or not at all,
+  // so a failure part-way leaves nothing behind and Stripe's retry of the same event id is applied cleanly.
+  processStripeWebhook(event: StripeEventPayload): WebhookOutcome {
+    return this.paymentRepo.transaction(() => this.reconcile(event));
+  }
+
+  private reconcile(event: StripeEventPayload): WebhookOutcome {
     const eventId = event.id;
     const eventType = event.type;
     const obj = event.data?.object || {};
