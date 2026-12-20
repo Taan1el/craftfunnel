@@ -2,6 +2,7 @@ import React, { useEffect, useState } from 'react';
 import { Dices } from 'lucide-react';
 import type { Customer } from '../../../shared/types';
 import { api } from '../services/index.js';
+import { ErrorSummary, type SummaryError } from './ErrorSummary';
 
 interface WebhookSimulatorProps {
   customers: Customer[];
@@ -20,7 +21,8 @@ export const WebhookSimulator: React.FC<WebhookSimulatorProps> = ({ customers, o
   const [idempotencyKey, setIdempotencyKey] = useState(`evt_stripe_${Math.random().toString(36).substring(2, 9)}`);
   const [loading, setLoading] = useState(false);
   const [result, setResult] = useState<{ message: string; tone: 'success' | 'warn' } | null>(null);
-  const [validationError, setValidationError] = useState<string | null>(null);
+  const [problems, setProblems] = useState<SummaryError[]>([]);
+  const invalid = (field: string) => (problems.some((item) => item.field === field) ? true : undefined);
 
   // customers loads asynchronously after this component can already be
   // mounted, so the id picked at first render is often ''; adopt the first
@@ -40,15 +42,23 @@ export const WebhookSimulator: React.FC<WebhookSimulatorProps> = ({ customers, o
   const handleSendWebhook = async (e: React.FormEvent) => {
     e.preventDefault();
     setResult(null);
-    setValidationError(null);
+    setProblems([]);
 
+    // Every problem is listed at once, and nothing the person typed is cleared.
+    const found: SummaryError[] = [];
     if (!customerId) {
-      setValidationError('Select a customer before firing a webhook.');
-      return;
+      found.push({ message: 'Select a customer before firing a webhook.', field: 'sim-customer' });
     }
     const amountEur = Number(amountEurInput);
     if (amountEurInput.trim().length === 0 || !Number.isFinite(amountEur) || amountEur <= 0) {
-      setValidationError('Amount must be a positive number.');
+      found.push({ message: 'Amount must be a positive number. Enter an amount above 0, for example 99.', field: 'sim-amount' });
+    } else if (amountEur > 5000) {
+      found.push({ message: 'Amount must be 5000 or less. Enter a smaller amount.', field: 'sim-amount' });
+    } else if (!Number.isInteger(amountEur)) {
+      found.push({ message: 'Amount must be a whole number of euros. Round it, for example 99.', field: 'sim-amount' });
+    }
+    if (found.length > 0) {
+      setProblems(found);
       return;
     }
 
@@ -90,7 +100,8 @@ export const WebhookSimulator: React.FC<WebhookSimulatorProps> = ({ customers, o
       {customers.length === 0 ? (
         <p className="empty-note">No customers yet, so there is nothing to bill.</p>
       ) : (
-        <form onSubmit={handleSendWebhook} className="webhook-form">
+        <form onSubmit={handleSendWebhook} className="webhook-form" noValidate>
+          {problems.length > 0 && <ErrorSummary errors={problems} level={4} />}
           <div className="field">
             <label className="field-label" htmlFor="sim-event-type">
               Event type
@@ -106,7 +117,7 @@ export const WebhookSimulator: React.FC<WebhookSimulatorProps> = ({ customers, o
             <label className="field-label" htmlFor="sim-customer">
               Customer
             </label>
-            <select id="sim-customer" value={customerId} onChange={(e) => setCustomerId(e.target.value)} className="form-input">
+            <select id="sim-customer" aria-invalid={invalid('sim-customer')} value={customerId} onChange={(e) => setCustomerId(e.target.value)} className="form-input">
               {customers.map((c) => (
                 <option key={c.id} value={c.id}>
                   {c.name} ({c.status})
@@ -128,7 +139,7 @@ export const WebhookSimulator: React.FC<WebhookSimulatorProps> = ({ customers, o
               value={amountEurInput}
               onChange={(e) => setAmountEurInput(e.target.value)}
               className="form-input mono"
-              aria-invalid={validationError ? true : undefined}
+              aria-invalid={invalid('sim-amount')}
             />
           </div>
 
@@ -155,12 +166,6 @@ export const WebhookSimulator: React.FC<WebhookSimulatorProps> = ({ customers, o
               {loading ? 'Reconciling' : 'Fire Stripe webhook'}
             </button>
           </div>
-
-          {validationError && (
-            <div className="result-note is-error" role="alert">
-              {validationError}
-            </div>
-          )}
 
           {result && (
             <div className={`result-note ${result.tone === 'success' ? 'is-success' : ''}`} role="status">

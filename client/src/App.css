@@ -747,6 +747,10 @@ select.form-input {
   align-items: end;
 }
 
+.webhook-form .error-summary {
+  grid-column: 1 / -1;
+  margin: 0;
+}
 .webhook-form .result-note {
   grid-column: 1 / -1;
   margin-top: 0;
@@ -1150,4 +1154,40 @@ textarea {
 
 ::placeholder {
   color: var(--ink-3);
+}
+
+/* ---- Form error summary ---- */
+
+.error-summary {
+  margin: 1rem 0;
+  padding: 0.5rem 0 0.5rem 0.9rem;
+  border-left: 3px solid var(--bad);
+  color: var(--ink);
+}
+
+.error-summary h2,
+.error-summary h3,
+.error-summary h4 {
+  margin: 0 0 0.25rem;
+  font-size: 19px;
+}
+
+.error-summary ul {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.error-summary a {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  color: var(--bad);
+  font-weight: 600;
+  text-decoration: underline;
+}
+
+.error-summary:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
 }
