@@ -6,6 +6,39 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ## [Unreleased]
 
+## [1.3.0] - 2026-12-20
+
+### Added
+- `GET /livez` and `GET /readyz`. `/readyz` checks the database and answers 503 once shutdown starts. `/api/health` is unchanged.
+- Structured JSON logs on stdout (pino) with a request id on every line and response (`X-Request-Id`, accepted from the client when well formed). Passwords, tokens, cookies, authorization and signature headers are redacted, and query strings and bodies are never logged. Startup, shutdown, rejected webhooks and rate-limit hits are logged.
+- Settings for the webhook signing secret and tolerance, proxy count, CORS origins, log level and rate limits; see the README and `server/.env.example`.
+- An error summary ("There is a problem") on the webhook form and the workspace forms. It takes focus, links to each field, keeps what was typed, and puts "Error: " in front of the page title.
+- After the first successful save the workspace asks the browser for persistent storage and says whether it was granted.
+
+### Changed
+- API errors are `application/problem+json` with `type`, `title`, `status`, `detail` and `instance`. The `success` and `error` fields are still there, and the dashboard reads either form.
+- JSON bodies are limited to 16 KiB (413 above, 415 for another content type). Unknown body fields, over-long values and query parameters on routes that take none are rejected with 400. `amount_cents` on the simulator must be a whole number.
+- Cross-origin browser access is off unless `CORS_ORIGINS` lists the origin. It used to allow every origin.
+- Event ingestion and the webhook route are rate limited per client, answering 429 with `Retry-After`.
+- The SQLite connection now sets synchronous mode and the schema is versioned with `user_version`, so older databases are upgraded in order on start.
+- The container runs as the `node` user, keeps its database in `/app/data` and checks `/livez`.
+- The webhook form validates in the page instead of the browser's own pop-up, and still allows whole euros from 1 to 5000.
+
+### Fixed
+- Funnel events for a customer that does not exist return 404 instead of a server error.
+- A save that fails because browser storage is full or unavailable keeps the data on screen as unsaved and tells you to export a backup and free space. A blocked database says to close other CraftFunnel tabs.
+- Focus no longer falls to the page after a save disables the button you pressed, and it returns to the customer row when the profile drawer closes.
+- An error link that points into the collapsed steps section opens it first.
+- The dashboard no longer fails with a JSON syntax error when a proxy answers with an HTML page.
+- Webhook events are applied in one transaction, so a failure part-way leaves no ledger entry and the retry of the same event id succeeds.
+
+### Security
+- `POST /api/payments/webhook` verifies the `Stripe-Signature` header against the raw request body with a constant-time comparison and rejects timestamps outside the tolerance. It had no signature check before. With no `STRIPE_WEBHOOK_SECRET` set it answers 503. The raw body parser is on this route only, with its own 256 KiB limit; the payload and the secret are never logged.
+- Security headers on every response: a CSP matching the Pages build policy, HSTS, `nosniff`, `Referrer-Policy`, `Permissions-Policy`, `Cross-Origin-Opener-Policy`, no `X-Powered-By`; API responses are `no-store`.
+- 500 responses carry a generic body; stack traces, SQL and file paths stay in the log, and rejected request bodies are not echoed.
+- `trust proxy` is a hop count from `TRUST_PROXY`, never `true`.
+- SIGTERM and SIGINT stop accepting connections, close idle ones and the database, and force an exit after 10 seconds.
+
 ## [1.2.0] - 2026-12-12
 
 ### Added
