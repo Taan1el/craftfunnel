@@ -61,6 +61,9 @@ jobs:
             if curl -fsS http://127.0.0.1:4000$p > /dev/null; then echo "health ok at $p"; healthy=1; break; fi
           done
           test "$healthy" = "1"
+          curl -fsS http://127.0.0.1:4000/livez > /dev/null
+          curl -fsS http://127.0.0.1:4000/readyz > /dev/null
+          test "$(docker exec craftfunnel id -u)" != "0"
       - name: Container logs
         if: always()
         run: docker logs craftfunnel || true
