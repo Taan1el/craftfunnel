@@ -8,7 +8,7 @@ vi.mock('../services/index.js', () => ({ api: { getCustomerTimeline: vi.fn().moc
 
 const customer: Customer = { id: 'cus_1', name: 'Test Customer', email: 'test@example.test', status: 'active', mrr_cents: 0, created_at: '2025-01-01T00:00:00.000Z' };
 
-function Harness() {
+function DrawerOpener() {
   const [selected, setSelected] = useState<Customer | null>(null);
   return (
     <>
@@ -20,7 +20,7 @@ function Harness() {
 
 describe('customer drawer focus', () => {
   it('moves focus into the drawer, and back to the control that opened it on Escape or Close', async () => {
-    render(<Harness />);
+    render(<DrawerOpener />);
     const opener = screen.getByRole('button', { name: 'Open profile' });
 
     opener.focus();
