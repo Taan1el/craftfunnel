@@ -141,6 +141,7 @@ export function createApp(dbPath?: string, shouldSeed = true, options: AppOption
       referrerPolicy: { policy: 'strict-origin-when-cross-origin' },
       strictTransportSecurity: { maxAge: 31536000, includeSubDomains: true },
       crossOriginOpenerPolicy: { policy: 'same-origin' },
+      frameguard: { action: 'deny' },
     })
   );
   app.use((_req, res, next) => {
